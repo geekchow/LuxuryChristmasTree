@@ -415,6 +415,12 @@ const App: React.FC = () => {
         }}
         onPinch={handlePinchFocus}
         onDoublePinch={handleDoublePinch}
+        onWave={(vel) => {
+          if (!focusedPhoto) {
+            // Apply a spin impulse proportional to the detected wave velocity
+            rotationVelocity.current = (vel || 0) * 40.0;
+          }
+        }}
         isFocusActive={!!focusedPhoto}
         onPinchSwipeDismiss={() => window.dispatchEvent(new Event('dismiss-photo'))}
       />

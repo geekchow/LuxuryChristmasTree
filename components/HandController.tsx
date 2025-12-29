@@ -9,6 +9,7 @@ interface HandControllerProps {
   onZoom: (dy: number) => void;
   onPinch: () => void;
   onDoublePinch: () => void;
+  onWave?: (velocity: number) => void;
   isFocusActive: boolean;
   onPinchSwipeDismiss: () => void;
 }
@@ -20,6 +21,7 @@ const HandController: React.FC<HandControllerProps> = ({
   onZoom, 
   onPinch,
   onDoublePinch,
+  onWave,
   isFocusActive,
   onPinchSwipeDismiss
 }) => {
@@ -31,6 +33,7 @@ const HandController: React.FC<HandControllerProps> = ({
   const lastGestureTimeRef = useRef<number>(0);
   const lastXRef = useRef<number | null>(null);
   const lastYRef = useRef<number | null>(null);
+  const lastWaveTimeRef = useRef<number>(0);
   
   // Gesture state tracking
   const isPinchingRef = useRef<boolean>(false);
@@ -42,6 +45,7 @@ const HandController: React.FC<HandControllerProps> = ({
   
   const STABILITY_THRESHOLD = 5; 
   const COOLDOWN_MS = 5000;
+  const WAVE_THRESHOLD = 0.08; // lateral delta to qualify as a wave
   const dualOpenFramesRef = useRef<number>(0);
   const fistStateFramesRef = useRef<number>(0);
   const openFramesRef = useRef<number>(0); // consecutive open-hand frames
@@ -294,6 +298,16 @@ const HandController: React.FC<HandControllerProps> = ({
         if (lastXRef.current !== null && lastYRef.current !== null) {
           const dx = wrist.x - lastXRef.current;
           const dy = wrist.y - lastYRef.current;
+
+          // Detect a quick lateral wave/flick and emit onWave (one-shot)
+          const now = Date.now();
+          if (Math.abs(dx) > WAVE_THRESHOLD && now - lastWaveTimeRef.current > 600) {
+            if (typeof onWave === 'function') {
+              onWave(-dx); // negative because UI expects left->right mapping
+              lastWaveTimeRef.current = now;
+              lastGestureTimeRef.current = now;
+            }
+          }
 
           if (Math.abs(dy) > Math.abs(dx) * 1.1) {
             onZoom(dy * 1.5);
